@@ -30,7 +30,7 @@ ln -s "$PWD/macperm" /usr/local/bin/macperm   # optional: run it from anywhere
 macperm
 ```
 
-1. **Pick the app.** Type to search. The panel on the right shows what the highlighted app is currently allowed. Choose **Other** to enter a path or command name for a command-line tool, or for an app outside the Applications folders.
+1. **Pick the app.** Type to search. The list includes bundled apps such as Skydive inside ChatGPT. The panel on the right shows what the highlighted app is currently allowed. Choose **Other** to enter a path or command name for a command-line tool, or for an app outside the scanned locations.
 2. **Pick permissions.** The current setting is shown next to each one.
 3. **Pick an action:** Allow, Deny, or Reset (removes the entry so the app asks again).
 4. **Confirm.** macperm backs up the database, applies the change, restarts the privacy service, and offers to quit and reopen the app.

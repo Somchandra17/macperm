@@ -124,14 +124,19 @@ check_sip() {
 
 list_apps() {
   local app id name
-  for app in /Applications/*.app(N) /Applications/*/*.app(N) $HOME/Applications/*.app(N) \
-             /System/Applications/*.app(N) /System/Applications/Utilities/*.app(N); do
+  local -a installed_apps=(/Applications/*.app(N) /Applications/*/*.app(N) "$HOME"/Applications/*.app(N)
+                           /System/Applications/*.app(N) /System/Applications/Utilities/*.app(N))
+  local -a bundled_apps=()
+  for app in "${installed_apps[@]}"; do
+    bundled_apps+=("$app"/Contents/{Resources,Helpers,SharedSupport,Library/LoginItems}/*.app(N/))
+  done
+  for app in "${installed_apps[@]}" "${bundled_apps[@]}"; do
     id=$($PLISTBUDDY -c 'Print :CFBundleIdentifier' "$app/Contents/Info.plist" 2>/dev/null) || continue
     [[ -n $id ]] || continue
     name=${${app:t}%.app}
     name=${name//[$'‎‏']/}
     print -r -- "$name"$'\t'"$id"$'\t'"$app"
-  done | sort -f -t$'\t' -k1,1 | awk -F'\t' '!seen[$2]++'
+  done | awk -F'\t' '!seen[$2]++' | sort -f -t$'\t' -k1,1
 }
 
 resolve_target() {
@@ -155,7 +160,15 @@ resolve_app_arg() {
   arg=${arg/#\~/$HOME}
   [[ -n $arg ]] || { print -u2 "macperm: no app given"; return 1 }
   if [[ $arg == */* ]]; then resolve_target "$arg"; return; fi
-  line=$(list_apps | awk -F'\t' -v q="$arg" 'BEGIN { q = tolower(q) } tolower($2) == q || tolower($1) == q { print; exit }')
+  line=$(list_apps | awk -F'\t' -v q="$arg" '
+    BEGIN { q = tolower(q) }
+    tolower($2) == q { print; found_id = 1; exit }
+    tolower($1) == q {
+      if (first_name == "") first_name = $0
+      if ($3 !~ /[.]app\/Contents\// && installed_name == "") installed_name = $0
+    }
+    END { if (!found_id) print (installed_name != "" ? installed_name : first_name) }
+  ')
   if [[ -n $line ]]; then resolve_target "${line##*$'\t'}"; return; fi
   cmd=$(whence -p -- "$arg" 2>/dev/null)
   if [[ -n $cmd ]]; then resolve_target "$cmd"; return; fi
